@@ -1,0 +1,49 @@
+﻿# Dependencies
+node_modules/
+
+# Next.js
+.next/
+out/
+
+# Build output
+dist/
+build/
+coverage/
+apps/api/src/generated/prisma/
+var/evaluation-sources/
+/apps/api/var/evaluation-sources/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# TypeScript
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+
+# Local data and temporary files
+*.tmp
+*.temp
+*.swp
+*~
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.sql
+!apps/api/prisma/migrations/**/migration.sql
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
+
+# OS and editor
+.DS_Store
+Thumbs.db
+.vscode/

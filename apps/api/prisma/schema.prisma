@@ -1,0 +1,1061 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum HabitCategory {
+  DISCIPLINE
+  FOCUS
+  LEARNING
+  WELLNESS
+  FITNESS
+  ORGANIZATION
+}
+
+enum HabitScheduleType {
+  DAILY
+  WEEKDAYS
+}
+
+enum HabitXpKind {
+  COMPLETION_AWARD
+  COMPLETION_REVERSAL
+}
+
+enum HabitAttribute {
+  DISCIPLINE
+  FOCUS
+  CONSISTENCY
+  INTELLIGENCE
+  STRENGTH
+}
+
+enum ProjectStatus {
+  PLANNED
+  ACTIVE
+  ON_HOLD
+  COMPLETED
+  ARCHIVED
+}
+
+enum ProjectPriority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum ProjectTaskStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum ProjectMilestoneStatus {
+  PLANNED
+  COMPLETED
+}
+
+enum ProjectResourceType {
+  URL
+  KNOWLEDGE_ENTRY
+  NOTE
+  OTHER
+}
+
+enum EvaluationRevisionStatus {
+  DRAFT
+  PUBLISHED
+}
+
+enum EvaluationQuestionType {
+  SHORT_ANSWER
+  LONG_ANSWER
+  MULTIPLE_CHOICE
+  TRUE_FALSE
+  NUMERICAL
+}
+
+enum EvaluationDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum EvaluationReferenceType {
+  NOTE
+  KNOWLEDGE_ENTRY
+  EXTERNAL
+  UPLOADED_SOURCE
+}
+
+enum EvaluationSourceExtractionStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+}
+
+enum EvaluationAttemptStatus {
+  IN_PROGRESS
+  SUBMITTED
+  GRADED
+  EXPIRED
+}
+
+enum EvaluationAnswerGradingStatus {
+  PENDING
+  AUTO_GRADED
+  MANUAL_GRADED
+}
+
+enum InterviewCategory {
+  DATA_STRUCTURES_ALGORITHMS
+  PYTHON
+  C_SHARP
+  MACHINE_LEARNING
+  DEEP_LEARNING
+  COMPUTER_VISION
+  NLP
+  RAG_LLM
+  SYSTEM_DESIGN
+}
+
+enum InterviewSessionStatus {
+  IN_PROGRESS
+  SUBMITTED
+  EXPIRED
+}
+
+enum InterviewSubmissionStatus {
+  SAVED
+  SUBMITTED
+}
+
+enum FinanceAccountType {
+  CASH
+  BANK
+  SAVINGS
+  DIGITAL_WALLET
+  OTHER
+}
+
+enum FinanceCategoryType {
+  INCOME
+  EXPENSE
+}
+
+enum FinanceTransactionType {
+  INCOME
+  EXPENSE
+  TRANSFER
+}
+
+enum FinanceAuditAction {
+  CREATE
+  UPDATE
+  VOID
+  ARCHIVE
+  RESTORE
+}
+
+enum ImproverReviewStatus {
+  READY
+  GENERATING
+  COMPLETED
+  FAILED
+}
+
+enum ImproverSourceType {
+  NOTE
+  MATHEMATICS_NOTE
+  KNOWLEDGE_ENTRY
+  PROJECT
+  EVALUATION_ANSWER
+  INTERVIEW_SUBMISSION
+  PASTED_TEXT
+}
+
+enum ImproverDimension {
+  CORRECTNESS
+  CLARITY
+  STRUCTURE
+  TECHNICAL_DEPTH
+  MATHEMATICAL_REASONING
+  CODE_QUALITY
+  COMPLETENESS
+}
+
+enum ImproverSeverity {
+  LOW
+  MEDIUM
+  HIGH
+  CRITICAL
+}
+
+enum ImproverFindingStatus {
+  OPEN
+  ACCEPTED
+  REJECTED
+  RESOLVED
+}
+
+enum ImproverFindingOrigin {
+  AI
+  MANUAL
+}
+
+enum ImproverFindingEventType {
+  CREATED
+  STATUS_CHANGED
+  NOTE_ADDED
+}
+
+enum ImproverExecutionStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+  UNAVAILABLE
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  email        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  folders               Folder[]
+  notes                 Note[]
+  sessions              Session[]
+  habits                Habit[]
+  habitCompletions      HabitCompletion[]
+  habitXpTransactions   HabitXpTransaction[]
+  knowledgeEntries      KnowledgeEntry[]
+  knowledgeTopics       KnowledgeTopic[]
+  knowledgeTags         KnowledgeTag[]
+  projects              Project[]
+  evaluationAssessments EvaluationAssessment[]
+  evaluationSources     EvaluationSource[]
+  evaluationAttempts    EvaluationAttempt[]
+  interviewQuestions    InterviewQuestion[]
+  interviewSessions     InterviewSession[]
+  financeAccounts       FinanceAccount[]
+  financeCategories     FinanceCategory[]
+  financeTransactions   FinanceTransaction[]
+  financeBudgets        FinanceBudget[]
+  financeAuditEntries   FinanceAuditEntry[]
+  improverReviews      ImproverReview[]
+}
+
+model Folder {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  name      String
+  parentId  String?  @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user     User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  parent   Folder?  @relation("FolderHierarchy", fields: [userId, parentId], references: [userId, id], onDelete: Restrict)
+  children Folder[] @relation("FolderHierarchy")
+  notes    Note[]
+
+  @@unique([userId, id])
+  @@index([userId, parentId])
+}
+
+model Note {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  folderId   String?   @db.Uuid
+  title      String
+  content    String    @db.Text
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  archivedAt DateTime? @db.Timestamptz(6)
+  deletedAt  DateTime? @db.Timestamptz(6)
+
+  user                 User                          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  folder               Folder?                       @relation(fields: [userId, folderId], references: [userId, id], onDelete: Restrict)
+  knowledgeReferences  KnowledgeEntryNoteReference[]
+  projectResources     ProjectResource[]
+  evaluationReferences AssessmentReference[]
+
+  @@unique([userId, id])
+  @@index([userId, folderId])
+}
+
+model KnowledgeTopic {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  name      String   @db.VarChar(100)
+  parentId  String?  @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  parent   KnowledgeTopic?  @relation("KnowledgeTopicHierarchy", fields: [userId, parentId], references: [userId, id], onDelete: Restrict)
+  children KnowledgeTopic[] @relation("KnowledgeTopicHierarchy")
+  entries  KnowledgeEntry[]
+
+  @@unique([userId, id])
+  @@index([userId, parentId, name])
+}
+
+model KnowledgeEntry {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  topicId     String?   @db.Uuid
+  title       String    @db.VarChar(200)
+  content     String    @db.Text
+  summary     String    @default("") @db.VarChar(2000)
+  keyConcepts String[]  @default([])
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+  archivedAt  DateTime? @db.Timestamptz(6)
+
+  user                 User                          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  topic                KnowledgeTopic?               @relation(fields: [userId, topicId], references: [userId, id], onDelete: Restrict)
+  tags                 KnowledgeEntryTag[]
+  sources              KnowledgeSource[]
+  noteReferences       KnowledgeEntryNoteReference[]
+  projectResources     ProjectResource[]
+  evaluationReferences AssessmentReference[]
+
+  @@unique([userId, id])
+  @@index([userId, archivedAt, updatedAt])
+  @@index([userId, topicId, archivedAt, updatedAt])
+}
+
+model KnowledgeTag {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @db.Uuid
+  name           String   @db.VarChar(50)
+  normalizedName String   @db.VarChar(50)
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+
+  user    User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  entries KnowledgeEntryTag[]
+
+  @@unique([userId, id])
+  @@unique([userId, normalizedName])
+}
+
+model KnowledgeEntryTag {
+  userId  String @db.Uuid
+  entryId String @db.Uuid
+  tagId   String @db.Uuid
+
+  entry KnowledgeEntry @relation(fields: [userId, entryId], references: [userId, id], onDelete: Cascade)
+  tag   KnowledgeTag   @relation(fields: [userId, tagId], references: [userId, id], onDelete: Cascade)
+
+  @@id([userId, entryId, tagId])
+  @@index([userId, tagId])
+}
+
+model KnowledgeSource {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  entryId   String   @db.Uuid
+  label     String?  @db.VarChar(120)
+  url       String   @db.VarChar(2048)
+  urlHash   String   @db.Char(64)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  entry KnowledgeEntry @relation(fields: [userId, entryId], references: [userId, id], onDelete: Cascade)
+
+  @@unique([userId, entryId, urlHash])
+  @@index([userId, entryId])
+}
+
+model KnowledgeEntryNoteReference {
+  userId    String   @db.Uuid
+  entryId   String   @db.Uuid
+  noteId    String   @db.Uuid
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  entry KnowledgeEntry @relation(fields: [userId, entryId], references: [userId, id], onDelete: Cascade)
+  note  Note           @relation(fields: [userId, noteId], references: [userId, id], onDelete: Restrict)
+
+  @@id([userId, entryId, noteId])
+  @@index([userId, noteId])
+}
+
+model Session {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  tokenHash String   @unique @db.Char(64)
+  expiresAt DateTime @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+
+model AuthRateLimitBucket {
+  key             String   @id @db.Char(64)
+  windowStartedAt DateTime @db.Timestamptz(6)
+  requestCount    Int
+
+  @@index([windowStartedAt])
+}
+
+model Habit {
+  id           String            @id @default(uuid()) @db.Uuid
+  userId       String            @db.Uuid
+  name         String
+  description  String            @default("") @db.Text
+  category     HabitCategory
+  scheduleType HabitScheduleType
+  weekdays     Int[]             @default([])
+  xpReward     Int
+  archivedAt   DateTime?         @db.Timestamptz(6)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  completions    HabitCompletion[]
+  xpTransactions HabitXpTransaction[]
+
+  @@unique([userId, id])
+  @@index([userId, archivedAt, createdAt])
+  @@index([userId, scheduleType])
+}
+
+model HabitCompletion {
+  id              String        @id @default(uuid()) @db.Uuid
+  userId          String        @db.Uuid
+  habitId         String        @db.Uuid
+  localDate       DateTime      @db.Date
+  timeZone        String        @db.VarChar(100)
+  isCompleted     Boolean       @default(true)
+  xpReward        Int
+  category        HabitCategory
+  completedAt     DateTime      @default(now()) @db.Timestamptz(6)
+  correctedAt     DateTime?     @db.Timestamptz(6)
+  transitionCount Int           @default(1)
+  createdAt       DateTime      @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime      @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user           User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  habit          Habit                @relation(fields: [userId, habitId], references: [userId, id], onDelete: Restrict)
+  xpTransactions HabitXpTransaction[]
+
+  @@unique([userId, id])
+  @@unique([userId, habitId, localDate])
+  @@index([userId, localDate, isCompleted])
+  @@index([userId, habitId, localDate])
+}
+
+model HabitXpTransaction {
+  id               String         @id @default(uuid()) @db.Uuid
+  userId           String         @db.Uuid
+  habitId          String         @db.Uuid
+  completionId     String         @db.Uuid
+  localDate        DateTime       @db.Date
+  transitionNumber Int
+  idempotencyKey   String         @db.VarChar(160)
+  kind             HabitXpKind
+  amount           Int
+  category         HabitCategory
+  attribute        HabitAttribute
+  createdAt        DateTime       @default(now()) @db.Timestamptz(6)
+
+  user       User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  habit      Habit           @relation(fields: [userId, habitId], references: [userId, id], onDelete: Restrict)
+  completion HabitCompletion @relation(fields: [userId, completionId], references: [userId, id], onDelete: Restrict)
+
+  @@unique([userId, idempotencyKey])
+  @@unique([userId, completionId, transitionNumber])
+  @@index([userId, createdAt])
+  @@index([userId, localDate])
+  @@index([userId, attribute, localDate])
+}
+
+model Project {
+  id          String          @id @default(uuid()) @db.Uuid
+  userId      String          @db.Uuid
+  name        String          @db.VarChar(160)
+  description String          @default("") @db.Text
+  objective   String          @default("") @db.Text
+  status      ProjectStatus   @default(PLANNED)
+  priority    ProjectPriority @default(NORMAL)
+  startDate   DateTime?       @db.Date
+  targetDate  DateTime?       @db.Date
+  createdAt   DateTime        @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime        @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user       User               @relation(fields: [userId], references: [id], onDelete: Restrict)
+  tasks      ProjectTask[]
+  milestones ProjectMilestone[]
+  resources  ProjectResource[]
+
+  @@unique([userId, id])
+  @@index([userId, status, updatedAt])
+  @@index([userId, priority, targetDate])
+}
+
+model ProjectTask {
+  id           String            @id @default(uuid()) @db.Uuid
+  projectId    String            @db.Uuid
+  userId       String            @db.Uuid
+  parentTaskId String?           @db.Uuid
+  title        String            @db.VarChar(200)
+  description  String            @default("") @db.Text
+  status       ProjectTaskStatus @default(TODO)
+  priority     ProjectPriority   @default(NORMAL)
+  dueDate      DateTime?         @db.Date
+  position     Int               @default(0)
+  completedAt  DateTime?         @db.Timestamptz(6)
+  createdAt    DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt    DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  project  Project       @relation(fields: [userId, projectId], references: [userId, id], onDelete: Cascade)
+  parent   ProjectTask?  @relation("ProjectTaskHierarchy", fields: [userId, projectId, parentTaskId], references: [userId, projectId, id], onDelete: Restrict)
+  children ProjectTask[] @relation("ProjectTaskHierarchy")
+
+  @@unique([userId, projectId, id])
+  @@index([userId, projectId, parentTaskId, position])
+  @@index([userId, projectId, status, dueDate])
+}
+
+model ProjectMilestone {
+  id          String                 @id @default(uuid()) @db.Uuid
+  projectId   String                 @db.Uuid
+  userId      String                 @db.Uuid
+  title       String                 @db.VarChar(200)
+  description String                 @default("") @db.Text
+  targetDate  DateTime?              @db.Date
+  status      ProjectMilestoneStatus @default(PLANNED)
+  completedAt DateTime?              @db.Timestamptz(6)
+  createdAt   DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime               @default(now()) @updatedAt @db.Timestamptz(6)
+
+  project Project @relation(fields: [userId, projectId], references: [userId, id], onDelete: Cascade)
+
+  @@unique([userId, projectId, id])
+  @@index([userId, projectId, status, targetDate])
+}
+
+model ProjectResource {
+  id               String              @id @default(uuid()) @db.Uuid
+  projectId        String              @db.Uuid
+  userId           String              @db.Uuid
+  title            String              @db.VarChar(200)
+  type             ProjectResourceType
+  url              String?             @db.VarChar(2048)
+  reference        String?             @db.VarChar(1000)
+  knowledgeEntryId String?             @db.Uuid
+  noteId           String?             @db.Uuid
+  createdAt        DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime            @default(now()) @updatedAt @db.Timestamptz(6)
+
+  project        Project         @relation(fields: [userId, projectId], references: [userId, id], onDelete: Cascade)
+  knowledgeEntry KnowledgeEntry? @relation(fields: [userId, knowledgeEntryId], references: [userId, id], onDelete: Restrict)
+  note           Note?           @relation(fields: [userId, noteId], references: [userId, id], onDelete: Restrict)
+
+  @@unique([userId, projectId, id])
+  @@index([userId, projectId, type, createdAt])
+  @@index([userId, knowledgeEntryId])
+  @@index([userId, noteId])
+}
+
+model EvaluationSource {
+  id                  String                           @id @default(uuid()) @db.Uuid
+  userId              String                           @db.Uuid
+  originalName        String                           @db.VarChar(255)
+  displayName         String                           @db.VarChar(200)
+  mimeType            String                           @db.VarChar(100)
+  sizeBytes           Int
+  storageKey          String                           @db.VarChar(200)
+  checksum            String                           @db.Char(64)
+  extractionStatus    EvaluationSourceExtractionStatus @default(PENDING)
+  extractionError     String?                          @db.VarChar(2000)
+  extractedText       String?                          @db.Text
+  extractionUpdatedAt DateTime?                        @db.Timestamptz(6)
+  uploadedAt          DateTime                         @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime                         @default(now()) @updatedAt @db.Timestamptz(6)
+  archivedAt          DateTime?                        @db.Timestamptz(6)
+  deletedAt           DateTime?                        @db.Timestamptz(6)
+
+  user       User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  references AssessmentReference[]
+
+  @@unique([userId, id])
+  @@index([userId, archivedAt, deletedAt, updatedAt])
+  @@index([userId, displayName])
+}
+
+model EvaluationAssessment {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid
+  archivedAt DateTime? @db.Timestamptz(6)
+  createdAt  DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt  DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user      User                           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  revisions EvaluationAssessmentRevision[]
+  attempts  EvaluationAttempt[]
+
+  @@unique([userId, id])
+  @@index([userId, archivedAt, updatedAt])
+}
+
+model EvaluationAssessmentRevision {
+  id                    String                   @id @default(uuid()) @db.Uuid
+  userId                String                   @db.Uuid
+  assessmentId          String                   @db.Uuid
+  version               Int
+  status                EvaluationRevisionStatus @default(DRAFT)
+  title                 String                   @db.VarChar(200)
+  description           String                   @default("") @db.Text
+  subject               String                   @db.VarChar(160)
+  courseCode            String?                  @db.VarChar(100)
+  institution           String?                  @db.VarChar(160)
+  academicYear          String?                  @db.VarChar(40)
+  allowMultipleAttempts Boolean                  @default(true)
+  timeLimitMinutes      Int?
+  publishedAt           DateTime?                @db.Timestamptz(6)
+  createdAt             DateTime                 @default(now()) @db.Timestamptz(6)
+  updatedAt             DateTime                 @default(now()) @updatedAt @db.Timestamptz(6)
+
+  assessment EvaluationAssessment  @relation(fields: [userId, assessmentId], references: [userId, id], onDelete: Restrict)
+  questions  AssessmentQuestion[]
+  references AssessmentReference[]
+  attempts   EvaluationAttempt[]
+
+  @@unique([userId, id])
+  @@unique([userId, assessmentId, version])
+  @@index([userId, assessmentId, version])
+  @@index([userId, status, updatedAt])
+}
+
+model AssessmentQuestion {
+  id            String                 @id @default(uuid()) @db.Uuid
+  userId        String                 @db.Uuid
+  revisionId    String                 @db.Uuid
+  position      Int
+  prompt        String                 @db.Text
+  type          EvaluationQuestionType
+  maxMarks      Decimal                @db.Decimal(8, 2)
+  difficulty    EvaluationDifficulty
+  choices       String[]               @default([])
+  correctAnswer String?                @db.Text
+  modelAnswer   String?                @db.Text
+  createdAt     DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt     DateTime               @default(now()) @updatedAt @db.Timestamptz(6)
+
+  revision EvaluationAssessmentRevision @relation(fields: [userId, revisionId], references: [userId, id], onDelete: Cascade)
+  criteria QuestionCriterion[]
+
+  @@unique([userId, id])
+  @@unique([userId, revisionId, position])
+  @@index([userId, revisionId, position])
+}
+
+model QuestionCriterion {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  questionId  String   @db.Uuid
+  position    Int
+  description String   @db.VarChar(2000)
+  maxMarks    Decimal  @db.Decimal(8, 2)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime @default(now()) @updatedAt @db.Timestamptz(6)
+
+  question AssessmentQuestion @relation(fields: [userId, questionId], references: [userId, id], onDelete: Cascade)
+
+  @@unique([userId, id])
+  @@unique([userId, questionId, position])
+  @@index([userId, questionId, position])
+}
+
+model AssessmentReference {
+  id                    String                  @id @default(uuid()) @db.Uuid
+  userId                String                  @db.Uuid
+  revisionId            String                  @db.Uuid
+  type                  EvaluationReferenceType
+  title                 String                  @db.VarChar(200)
+  url                   String?                 @db.VarChar(2048)
+  noteId                String?                 @db.Uuid
+  knowledgeEntryId      String?                 @db.Uuid
+  sourceId              String?                 @db.Uuid
+  sourceContentSnapshot String?                 @db.Text
+  sourceContentHash     String?                 @db.Char(64)
+  sourceUpdatedAt       DateTime?               @db.Timestamptz(6)
+  createdAt             DateTime                @default(now()) @db.Timestamptz(6)
+
+  revision       EvaluationAssessmentRevision @relation(fields: [userId, revisionId], references: [userId, id], onDelete: Cascade)
+  note           Note?                        @relation(fields: [userId, noteId], references: [userId, id], onDelete: Restrict)
+  knowledgeEntry KnowledgeEntry?              @relation(fields: [userId, knowledgeEntryId], references: [userId, id], onDelete: Restrict)
+  uploadedSource EvaluationSource?            @relation(fields: [userId, sourceId], references: [userId, id], onDelete: Restrict)
+
+  @@unique([userId, id])
+  @@index([userId, revisionId, createdAt])
+  @@index([userId, noteId])
+  @@index([userId, knowledgeEntryId])
+  @@index([userId, sourceId])
+}
+
+model EvaluationAttempt {
+  id                      String                  @id @default(uuid()) @db.Uuid
+  userId                  String                  @db.Uuid
+  assessmentId            String                  @db.Uuid
+  revisionId              String                  @db.Uuid
+  attemptNumber           Int
+  status                  EvaluationAttemptStatus @default(IN_PROGRESS)
+  snapshot                Json
+  snapshotRevisionVersion Int
+  snapshotTitle           String                  @db.VarChar(200)
+  snapshotSubject         String                  @db.VarChar(160)
+  snapshotTotalMarks      Decimal                 @db.Decimal(8, 2)
+  allowMultipleAttempts   Boolean
+  timeLimitMinutes        Int?
+  startedAt               DateTime                @default(now()) @db.Timestamptz(6)
+  deadlineAt              DateTime?               @db.Timestamptz(6)
+  submittedAt             DateTime?               @db.Timestamptz(6)
+  gradedAt                DateTime?               @db.Timestamptz(6)
+  score                   Decimal?                @db.Decimal(8, 2)
+  percentage              Decimal?                @db.Decimal(5, 2)
+  createdAt               DateTime                @default(now()) @db.Timestamptz(6)
+  updatedAt               DateTime                @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user       User                         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assessment EvaluationAssessment         @relation(fields: [userId, assessmentId], references: [userId, id], onDelete: Restrict)
+  revision   EvaluationAssessmentRevision @relation(fields: [userId, revisionId], references: [userId, id], onDelete: Restrict)
+  answers    EvaluationAttemptAnswer[]
+
+  @@unique([userId, id])
+  @@unique([userId, assessmentId, attemptNumber])
+  @@index([userId, assessmentId, startedAt])
+  @@index([userId, status, deadlineAt])
+}
+
+model EvaluationAttemptAnswer {
+  id               String                        @id @default(uuid()) @db.Uuid
+  userId           String                        @db.Uuid
+  attemptId        String                        @db.Uuid
+  questionId       String                        @db.Uuid
+  position         Int
+  questionSnapshot Json
+  answerText       String?                       @db.Text
+  selectedChoices  String[]                      @default([])
+  gradingStatus    EvaluationAnswerGradingStatus @default(PENDING)
+  awardedMarks     Decimal                       @default(0) @db.Decimal(8, 2)
+  feedback         String                        @default("") @db.Text
+  criterionGrades  Json                          @default("[]")
+  gradedAt         DateTime?                     @db.Timestamptz(6)
+  createdAt        DateTime                      @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime                      @default(now()) @updatedAt @db.Timestamptz(6)
+
+  attempt EvaluationAttempt @relation(fields: [userId, attemptId], references: [userId, id], onDelete: Cascade)
+
+  @@unique([userId, id])
+  @@unique([userId, attemptId, questionId])
+  @@unique([userId, attemptId, position])
+  @@index([userId, attemptId, position])
+}
+
+model InterviewQuestion {
+  id                String               @id @default(uuid()) @db.Uuid
+  userId            String               @db.Uuid
+  title             String               @db.VarChar(200)
+  description       String               @db.Text
+  category          InterviewCategory
+  topic             String               @db.VarChar(160)
+  difficulty        EvaluationDifficulty
+  constraints       String               @default("") @db.Text
+  examples          Json                 @default("[]")
+  inputDescription  String               @default("") @db.Text
+  outputDescription String               @default("") @db.Text
+  starterCode       String               @default("") @db.Text
+  language          String               @default("typescript") @db.VarChar(40)
+  expectedConcepts  String[]             @default([])
+  rubric            Json                 @default("[]")
+  referenceSolution String               @default("") @db.Text
+  archivedAt        DateTime?            @db.Timestamptz(6)
+  createdAt         DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime             @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user     User                       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sessions InterviewSessionQuestion[]
+
+  @@unique([userId, id])
+  @@index([userId, archivedAt, category, difficulty, updatedAt])
+  @@index([userId, topic])
+}
+
+model InterviewSession {
+  id               String                 @id @default(uuid()) @db.Uuid
+  userId           String                 @db.Uuid
+  title            String                 @db.VarChar(200)
+  difficulty       EvaluationDifficulty
+  durationMinutes  Int
+  status           InterviewSessionStatus @default(IN_PROGRESS)
+  snapshot         Json
+  startedAt        DateTime               @default(now()) @db.Timestamptz(6)
+  deadlineAt       DateTime
+  submittedAt      DateTime?              @db.Timestamptz(6)
+  score            Decimal?               @db.Decimal(5, 2)
+  totalScore       Decimal                @default(100) @db.Decimal(5, 2)
+  improvementNotes String                 @default("") @db.Text
+  createdAt        DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt        DateTime               @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user        User                       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  submissions InterviewSessionQuestion[]
+
+  @@unique([userId, id])
+  @@index([userId, status, startedAt])
+  @@index([userId, difficulty, startedAt])
+}
+
+model InterviewSessionQuestion {
+  id                String                    @id @default(uuid()) @db.Uuid
+  userId            String                    @db.Uuid
+  sessionId         String                    @db.Uuid
+  questionId        String                    @db.Uuid
+  position          Int
+  questionSnapshot  Json
+  status            InterviewSubmissionStatus @default(SAVED)
+  explanation       String                    @default("") @db.Text
+  approach          String                    @default("") @db.Text
+  code              String                    @default("") @db.Text
+  language          String                    @default("typescript") @db.VarChar(40)
+  timeComplexity    String                    @default("") @db.VarChar(100)
+  spaceComplexity   String                    @default("") @db.VarChar(100)
+  systemDesignNotes String                    @default("") @db.Text
+  testCases         Json                      @default("[]")
+  externalResults   Json                      @default("[]")
+  selfAssessment    Json                      @default("[]")
+  criterionScores   Json                      @default("[]")
+  feedback          String                    @default("") @db.Text
+  improvementNotes  String                    @default("") @db.Text
+  score             Decimal?                  @db.Decimal(5, 2)
+  submittedAt       DateTime?                 @db.Timestamptz(6)
+  createdAt         DateTime                  @default(now()) @db.Timestamptz(6)
+  updatedAt         DateTime                  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  session  InterviewSession  @relation(fields: [userId, sessionId], references: [userId, id], onDelete: Cascade)
+  question InterviewQuestion @relation(fields: [userId, questionId], references: [userId, id], onDelete: Restrict)
+
+  @@unique([userId, id])
+  @@unique([userId, sessionId, questionId])
+  @@unique([userId, sessionId, position])
+  @@index([userId, sessionId, position])
+}
+
+model FinanceAccount {
+  id                  String             @id @default(uuid()) @db.Uuid
+  userId              String             @db.Uuid
+  name                String             @db.VarChar(120)
+  type                FinanceAccountType
+  currency            String             @db.Char(3)
+  openingBalanceMinor BigInt
+  openingDate         DateTime           @db.Date
+  description         String             @default("") @db.VarChar(2000)
+  archivedAt          DateTime?          @db.Timestamptz(6)
+  createdAt           DateTime           @default(now()) @db.Timestamptz(6)
+  updatedAt           DateTime           @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user                 User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transactions         FinanceTransaction[] @relation("FinanceTransactionAccount")
+  destinationTransfers FinanceTransaction[] @relation("FinanceTransactionDestination")
+  budgets              FinanceBudget[]
+
+  @@unique([userId, id])
+  @@index([userId, archivedAt, currency, name])
+}
+
+model FinanceCategory {
+  id          String              @id @default(uuid()) @db.Uuid
+  userId      String              @db.Uuid
+  name        String              @db.VarChar(100)
+  type        FinanceCategoryType
+  description String              @default("") @db.VarChar(2000)
+  color       String?             @db.VarChar(20)
+  archivedAt  DateTime?           @db.Timestamptz(6)
+  createdAt   DateTime            @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime            @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transactions FinanceTransaction[]
+  budgets      FinanceBudget[]
+
+  @@unique([userId, id])
+  @@unique([userId, type, name])
+  @@index([userId, type, archivedAt, name])
+}
+
+model FinanceTransaction {
+  id                   String                 @id @default(uuid()) @db.Uuid
+  userId               String                 @db.Uuid
+  type                 FinanceTransactionType
+  accountId            String                 @db.Uuid
+  destinationAccountId String?                @db.Uuid
+  categoryId           String?                @db.Uuid
+  amountMinor          BigInt
+  currency             String                 @db.Char(3)
+  transactionDate      DateTime               @db.Date
+  description          String                 @default("") @db.VarChar(2000)
+  merchant             String                 @default("") @db.VarChar(200)
+  voidedAt             DateTime?              @db.Timestamptz(6)
+  createdAt            DateTime               @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime               @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user               User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account            FinanceAccount      @relation("FinanceTransactionAccount", fields: [userId, accountId], references: [userId, id], onDelete: Restrict)
+  destinationAccount FinanceAccount?     @relation("FinanceTransactionDestination", fields: [userId, destinationAccountId], references: [userId, id], onDelete: Restrict)
+  category           FinanceCategory?    @relation(fields: [userId, categoryId], references: [userId, id], onDelete: Restrict)
+  auditEntries       FinanceAuditEntry[]
+
+  @@unique([userId, id])
+  @@index([userId, transactionDate, createdAt])
+  @@index([userId, accountId, transactionDate])
+  @@index([userId, categoryId, transactionDate])
+  @@index([userId, type, transactionDate])
+}
+
+model FinanceBudget {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  accountId   String?   @db.Uuid
+  categoryId  String?   @db.Uuid
+  name        String    @db.VarChar(120)
+  amountMinor BigInt
+  currency    String    @db.Char(3)
+  startMonth  DateTime  @db.Date
+  endMonth    DateTime? @db.Date
+  archivedAt  DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime  @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user     User             @relation(fields: [userId], references: [id], onDelete: Restrict)
+  account  FinanceAccount?  @relation(fields: [userId, accountId], references: [userId, id], onDelete: Restrict)
+  category FinanceCategory? @relation(fields: [userId, categoryId], references: [userId, id], onDelete: Restrict)
+
+  @@unique([userId, id])
+  @@index([userId, currency, startMonth, endMonth, archivedAt])
+  @@index([userId, categoryId, startMonth])
+}
+
+model FinanceAuditEntry {
+  id            String             @id @default(uuid()) @db.Uuid
+  userId        String             @db.Uuid
+  transactionId String?            @db.Uuid
+  recordType    String             @db.VarChar(40)
+  recordId      String             @db.Uuid
+  action        FinanceAuditAction
+  before        Json?
+  after         Json?
+  createdAt     DateTime           @default(now()) @db.Timestamptz(6)
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  transaction FinanceTransaction? @relation(fields: [userId, transactionId], references: [userId, id], onDelete: Restrict)
+
+  @@unique([userId, id])
+  @@index([userId, recordType, recordId, createdAt])
+  @@index([userId, transactionId, createdAt])
+}
+
+model ImproverReview {
+  id              String               @id @default(uuid()) @db.Uuid
+  userId          String               @db.Uuid
+  title           String               @db.VarChar(200)
+  dimensions      ImproverDimension[]
+  status          ImproverReviewStatus @default(READY)
+  createdAt       DateTime             @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime             @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user       User                       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  sources    ImproverSourceSnapshot[]
+  findings   ImproverFinding[]
+  executions ImproverExecution[]
+
+  @@unique([userId, id])
+  @@index([userId, status, createdAt])
+  @@index([userId, title])
+}
+
+model ImproverSourceSnapshot {
+  id                String             @id @default(uuid()) @db.Uuid
+  userId            String             @db.Uuid
+  reviewId          String             @db.Uuid
+  sourceType        ImproverSourceType
+  sourceId          String?            @db.Uuid
+  title             String             @db.VarChar(200)
+  contentSnapshot   String             @db.Text
+  contentHash       String             @db.Char(64)
+  sourceUpdatedAt   DateTime?          @db.Timestamptz(6)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(6)
+
+  review   ImproverReview  @relation(fields: [userId, reviewId], references: [userId, id], onDelete: Cascade)
+  findings ImproverFinding[]
+
+  @@unique([userId, reviewId, id])
+  @@index([userId, reviewId, sourceType])
+}
+
+model ImproverFinding {
+  id              String                @id @default(uuid()) @db.Uuid
+  userId          String                @db.Uuid
+  reviewId        String                @db.Uuid
+  sourceSnapshotId String               @db.Uuid
+  origin          ImproverFindingOrigin
+  dimension       ImproverDimension
+  severity        ImproverSeverity
+  title           String                @db.VarChar(200)
+  evidence        String                @db.Text
+  explanation     String                @db.Text
+  suggestion      String                @db.Text
+  status          ImproverFindingStatus @default(OPEN)
+  createdAt       DateTime              @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime              @default(now()) @updatedAt @db.Timestamptz(6)
+
+  review         ImproverReview         @relation(fields: [userId, reviewId], references: [userId, id], onDelete: Cascade)
+  sourceSnapshot ImproverSourceSnapshot @relation(fields: [userId, reviewId, sourceSnapshotId], references: [userId, reviewId, id], onDelete: Restrict)
+  events         ImproverFindingEvent[]
+
+  @@unique([userId, id])
+  @@index([userId, reviewId, status, severity])
+  @@index([userId, sourceSnapshotId])
+}
+
+model ImproverFindingEvent {
+  id          String                  @id @default(uuid()) @db.Uuid
+  userId      String                  @db.Uuid
+  findingId   String                  @db.Uuid
+  type        ImproverFindingEventType
+  fromStatus  ImproverFindingStatus?
+  toStatus    ImproverFindingStatus?
+  note        String?                 @db.Text
+  createdAt   DateTime                @default(now()) @db.Timestamptz(6)
+
+  finding ImproverFinding @relation(fields: [userId, findingId], references: [userId, id], onDelete: Cascade)
+
+  @@index([userId, findingId, createdAt])
+}
+
+model ImproverExecution {
+  id            String                  @id @default(uuid()) @db.Uuid
+  userId        String                  @db.Uuid
+  reviewId      String                  @db.Uuid
+  providerLabel String                  @db.VarChar(80)
+  model         String?                 @db.VarChar(160)
+  status        ImproverExecutionStatus
+  errorCode     String?                 @db.VarChar(80)
+  startedAt     DateTime                @default(now()) @db.Timestamptz(6)
+  finishedAt    DateTime?               @db.Timestamptz(6)
+  durationMs    Int?
+
+  review ImproverReview @relation(fields: [userId, reviewId], references: [userId, id], onDelete: Cascade)
+
+  @@index([userId, reviewId, startedAt])
+}

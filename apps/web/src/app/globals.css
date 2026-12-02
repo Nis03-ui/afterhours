@@ -1,0 +1,89 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --background: #17191d;
+  --foreground: #eae5db;
+  --surface: #25282d;
+  --accent: #b89b70;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  min-width: 320px;
+  scroll-behavior: smooth;
+  scroll-padding-top: 1.5rem;
+}
+
+body {
+  min-width: 320px;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.project-input {
+  width: 100%;
+  min-height: 38px;
+  border: 1px solid rgb(255 255 255 / 9%);
+  border-radius: 0.5rem;
+  background: #202226;
+  padding: 0.55rem 0.7rem;
+  color: var(--foreground);
+  font: inherit;
+  font-size: 0.75rem;
+}
+
+.project-input::placeholder {
+  color: rgb(234 229 219 / 32%);
+}
+
+.project-input:focus {
+  border-color: rgb(184 155 112 / 65%);
+  outline: none;
+}
+
+::selection {
+  background: rgb(184 155 112 / 35%);
+  color: var(--foreground);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@keyframes character-aura-breathe {
+  0%,
+  100% {
+    opacity: calc(var(--character-aura-opacity, 0.1) * 0.72);
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: var(--character-aura-opacity, 0.1);
+    transform: scale(1.035);
+  }
+}
+
+.character-aura {
+  opacity: var(--character-aura-opacity, 0.1);
+  animation: character-aura-breathe 7s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .character-aura {
+    animation: none;
+    will-change: auto;
+  }
+}
