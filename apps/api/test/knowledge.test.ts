@@ -369,7 +369,7 @@ test("knowledge API", async (t) => {
       assert.equal(matching.status, 201);
       const matchingId = (await matching.json()).entry.id;
 
-      await send(
+      const another = await send(
         "/knowledge/entries",
         userA.cookie,
         "POST",
@@ -380,7 +380,9 @@ test("knowledge API", async (t) => {
           tags: ["Other"],
         },
       );
-      await send(
+      assert.equal(another.status, 201);
+
+      const foreign = await send(
         "/knowledge/entries",
         userB.cookie,
         "POST",
@@ -389,6 +391,7 @@ test("knowledge API", async (t) => {
           content: "Never searchable by user A.",
         },
       );
+      assert.equal(foreign.status, 201);
 
       const search = await send(
         `/knowledge/entries?q=${encodeURIComponent(searchTerm)}`,

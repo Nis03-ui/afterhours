@@ -418,8 +418,11 @@ async function replaceEntryTags(
   userId: string,
   entryId: string,
   names: string[],
+  replaceExisting = true,
 ): Promise<void> {
-  await tx.knowledgeEntryTag.deleteMany({ where: { userId, entryId } });
+  if (replaceExisting) {
+    await tx.knowledgeEntryTag.deleteMany({ where: { userId, entryId } });
+  }
   for (const name of names) {
     const normalizedName = name.toLowerCase();
     const tag = await tx.knowledgeTag.upsert({
@@ -439,8 +442,11 @@ async function replaceEntrySources(
   userId: string,
   entryId: string,
   sources: CreateKnowledgeEntryInput["sources"],
+  replaceExisting = true,
 ): Promise<void> {
-  await tx.knowledgeSource.deleteMany({ where: { userId, entryId } });
+  if (replaceExisting) {
+    await tx.knowledgeSource.deleteMany({ where: { userId, entryId } });
+  }
   const uniqueSources = new Map<
     string,
     { userId: string; entryId: string; label: string | null; url: string; urlHash: string }
@@ -469,11 +475,14 @@ async function replaceNoteReferences(
   userId: string,
   entryId: string,
   noteIds: string[],
+  replaceExisting = true,
 ): Promise<void> {
-  const existing = await tx.knowledgeEntryNoteReference.findMany({
-    where: { userId, entryId },
-    select: { noteId: true },
-  });
+  const existing = replaceExisting
+    ? await tx.knowledgeEntryNoteReference.findMany({
+        where: { userId, entryId },
+        select: { noteId: true },
+      })
+    : [];
   const existingIds = new Set(existing.map((reference) => reference.noteId));
   const requestedIds = new Set(noteIds);
   const additions = noteIds.filter((noteId) => !existingIds.has(noteId));
@@ -529,13 +538,14 @@ export async function createKnowledgeEntry(
           },
           select: { id: true },
         });
-        await replaceEntryTags(tx, userId, entry.id, input.tags);
-        await replaceEntrySources(tx, userId, entry.id, input.sources);
+        await replaceEntryTags(tx, userId, entry.id, input.tags, false);
+        await replaceEntrySources(tx, userId, entry.id, input.sources, false);
         await replaceNoteReferences(
           tx,
           userId,
           entry.id,
           input.referenceNoteIds,
+          false,
         );
         return findEntry(tx, userId, entry.id);
       },
