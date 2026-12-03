@@ -13,8 +13,10 @@ server.on("error", (error) => {
   process.exitCode = 1;
 });
 
-server.listen(env.API_PORT, () => {
-  logger.info({ port: env.API_PORT }, "API server listening");
+const port = env.PORT ?? env.API_PORT;
+
+server.listen(port, () => {
+  logger.info({ port }, "API server listening");
 });
 
 function shutdown(signal: NodeJS.Signals) {

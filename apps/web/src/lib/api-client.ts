@@ -32,6 +32,10 @@ function getApiBaseUrl(): string {
     );
   }
 
+  if (configuredUrl === "/api") {
+    return configuredUrl;
+  }
+
   let url: URL;
   try {
     url = new URL(configuredUrl);
@@ -45,12 +49,12 @@ function getApiBaseUrl(): string {
     !["http:", "https:"].includes(url.protocol) ||
     url.username ||
     url.password ||
-    url.pathname !== "/" ||
+    !["/", "/api"].includes(url.pathname) ||
     url.search ||
     url.hash
   ) {
     throw new ApiConfigurationError(
-      "NEXT_PUBLIC_API_BASE_URL must be an HTTP origin without credentials or a path.",
+      "NEXT_PUBLIC_API_BASE_URL must be an HTTP origin or the /api proxy path.",
     );
   }
 
@@ -60,7 +64,7 @@ function getApiBaseUrl(): string {
     );
   }
 
-  return url.origin;
+  return `${url.origin}${url.pathname === "/" ? "" : url.pathname}`;
 }
 
 async function createApiError(response: Response): Promise<ApiError> {
@@ -127,10 +131,25 @@ export async function apiRequest<TResponse>(
   }
 
   const apiBaseUrl = getApiBaseUrl();
-  const requestUrl = new URL(path, `${apiBaseUrl}/`);
-  if (requestUrl.origin !== apiBaseUrl) {
-    throw new TypeError("API requests must remain on the configured origin.");
+  const parsedApiBaseUrl = new URL(apiBaseUrl, "https://afterhours.invalid");
+  const apiBasePath =
+    parsedApiBaseUrl.pathname === "/" ? "" : parsedApiBaseUrl.pathname;
+  const parsedRequestUrl = new URL(
+    `${apiBasePath}${path}`,
+    parsedApiBaseUrl.origin,
+  );
+  if (
+    parsedRequestUrl.origin !== parsedApiBaseUrl.origin ||
+    (apiBasePath &&
+      parsedRequestUrl.pathname !== apiBasePath &&
+      !parsedRequestUrl.pathname.startsWith(`${apiBasePath}/`)) ||
+    (!apiBasePath && parsedRequestUrl.pathname.startsWith("//"))
+  ) {
+    throw new TypeError("API requests must remain within the configured API path.");
   }
+  const requestUrl = apiBaseUrl.startsWith("/")
+    ? `${parsedRequestUrl.pathname}${parsedRequestUrl.search}`
+    : parsedRequestUrl.href;
 
   const response = await fetch(requestUrl, {
     ...requestOptions,

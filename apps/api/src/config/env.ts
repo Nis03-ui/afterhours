@@ -29,6 +29,7 @@ const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
     API_PORT: z.coerce.number().int().min(1).max(65_535).default(4000),
+    PORT: z.coerce.number().int().min(1).max(65_535).optional(),
     DATABASE_URL: postgresUrlSchema,
     DIRECT_URL: postgresUrlSchema.optional(),
     WEB_ORIGIN: webOriginSchema.optional(),
@@ -36,7 +37,11 @@ const envSchema = z
     AUTH_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(60).max(86_400).default(900),
     AUTH_REGISTER_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(1_000).default(5),
     AUTH_LOGIN_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(1_000).default(10),
+    EVALUATION_STORAGE_PROVIDER: z.enum(["local", "supabase"]).default("local"),
     EVALUATION_STORAGE_DIR: z.string().trim().min(1).optional(),
+    SUPABASE_URL: z.string().url().optional(),
+    SUPABASE_SERVICE_ROLE_KEY: z.string().trim().min(1).optional(),
+    SUPABASE_STORAGE_BUCKET: z.string().trim().min(1).max(100).optional(),
     IMPROVER_AI_ENDPOINT: z
       .string()
       .url()
@@ -71,6 +76,60 @@ const envSchema = z
         path: ["AUTH_RATE_LIMIT_SECRET"],
         message: "Required in production",
       });
+    }
+
+    if (
+      values.NODE_ENV === "production" &&
+      values.EVALUATION_STORAGE_PROVIDER !== "supabase"
+    ) {
+      context.addIssue({
+        code: "custom",
+        path: ["EVALUATION_STORAGE_PROVIDER"],
+        message: "Must be supabase in production",
+      });
+    }
+
+    if (values.EVALUATION_STORAGE_PROVIDER === "supabase") {
+      if (!values.SUPABASE_URL) {
+        context.addIssue({
+          code: "custom",
+          path: ["SUPABASE_URL"],
+          message: "Required when Supabase Storage is selected",
+        });
+      } else if (
+        !["http:", "https:"].includes(new URL(values.SUPABASE_URL).protocol)
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["SUPABASE_URL"],
+          message: "Must use HTTP or HTTPS",
+        });
+      } else if (
+        values.NODE_ENV === "production" &&
+        new URL(values.SUPABASE_URL).protocol !== "https:"
+      ) {
+        context.addIssue({
+          code: "custom",
+          path: ["SUPABASE_URL"],
+          message: "Must use HTTPS in production",
+        });
+      }
+
+      if (!values.SUPABASE_SERVICE_ROLE_KEY) {
+        context.addIssue({
+          code: "custom",
+          path: ["SUPABASE_SERVICE_ROLE_KEY"],
+          message: "Required when Supabase Storage is selected",
+        });
+      }
+
+      if (!values.SUPABASE_STORAGE_BUCKET) {
+        context.addIssue({
+          code: "custom",
+          path: ["SUPABASE_STORAGE_BUCKET"],
+          message: "Required when Supabase Storage is selected",
+        });
+      }
     }
   });
 

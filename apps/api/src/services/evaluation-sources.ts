@@ -120,7 +120,7 @@ export async function uploadEvaluationSource(
   const checksum = createHash("sha256").update(buffer).digest("hex");
   let storageKey: string | null = null;
   try {
-    storageKey = await evaluationStorage.save(buffer);
+    storageKey = await evaluationStorage.save(buffer, mimeForKind(kind));
     const displayName = originalName.replace(/\.[^.]+$/, "").trim().slice(0, 200) || "Untitled source";
     const source = await prisma.evaluationSource.create({
       data: {
@@ -173,7 +173,16 @@ export async function uploadEvaluationSource(
       return presentSource(updated);
     }
   } catch (error) {
-    if (storageKey) await evaluationStorage.remove(storageKey).catch(() => undefined);
+    if (storageKey) {
+      try {
+        await evaluationStorage.remove(storageKey);
+      } catch (cleanupError) {
+        throw new AggregateError(
+          [error, cleanupError],
+          "Evaluation source upload failed and its stored file cleanup failed.",
+        );
+      }
+    }
     throw error;
   }
 }
@@ -267,7 +276,7 @@ export async function deleteEvaluationSource(userId: string, sourceId: string) {
     where: { userId, id: sourceId, deletedAt: null },
     data: { deletedAt: new Date() },
   });
-  await evaluationStorage.remove(source.storageKey).catch(() => undefined);
+  await evaluationStorage.remove(source.storageKey);
 }
 
 export async function getEvaluationSourceFile(userId: string, sourceId: string) {

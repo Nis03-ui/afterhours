@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "tsx --test test/auth-foundation.test.ts test/notebook-api.test.ts test/mathematics-content.test.ts test/mathematics-api.test.ts test/mathematics-folder-tree.test.ts test/habit-api.test.ts test/habit-interactions.test.ts test/character-theme.test.ts test/knowledge-api.test.ts test/projects-api.test.ts test/evaluations-api.test.ts test/finance-api.test.ts test/improver-api.test.ts"
+    "test": "tsx --test test/auth-foundation.test.ts test/api-client.test.ts test/notebook-api.test.ts test/mathematics-content.test.ts test/mathematics-api.test.ts test/mathematics-folder-tree.test.ts test/habit-api.test.ts test/habit-interactions.test.ts test/character-theme.test.ts test/knowledge-api.test.ts test/projects-api.test.ts test/evaluations-api.test.ts test/finance-api.test.ts test/improver-api.test.ts"
   },
   "dependencies": {
     "katex": "^0.19.1",

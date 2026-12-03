@@ -267,7 +267,11 @@ answers remain pending until manually graded.
 The source library supports authenticated upload, listing, metadata, archive,
 delete, original-file download, and extracted-text routes under
 `/evaluations/sources`. Uploads are limited to one PDF, DOCX, or TXT file up to
-20 MiB and are stored on the API server's configured local filesystem path.
+20 MiB. Local development uses the configured local filesystem path by
+default; production requires the Supabase Storage provider. The storage key is
+a random UUID and the original filename remains metadata only. See the
+repository's [free hosting guide](../../DEPLOYMENT.md) for private bucket
+configuration.
 
 Coding Interview Practice is a distinct workflow mounted under
 `/evaluations/interview`: question-library operations use
