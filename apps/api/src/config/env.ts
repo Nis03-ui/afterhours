@@ -25,6 +25,10 @@ const webOriginSchema = z
   }, "Must be an HTTP origin without a path")
   .transform((value) => new URL(value).origin);
 
+const webOriginsSchema = z.string().transform((value) =>
+  value.split(",").map((origin) => webOriginSchema.parse(origin.trim())),
+);
+
 const envSchema = z
   .object({
     NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
@@ -33,6 +37,7 @@ const envSchema = z
     DATABASE_URL: postgresUrlSchema,
     DIRECT_URL: postgresUrlSchema.optional(),
     WEB_ORIGIN: webOriginSchema.optional(),
+    WEB_ORIGINS: webOriginsSchema.optional(),
     AUTH_RATE_LIMIT_SECRET: z.string().min(32).optional(),
     AUTH_RATE_LIMIT_WINDOW_SECONDS: z.coerce.number().int().min(60).max(86_400).default(900),
     AUTH_REGISTER_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(1_000).default(5),
@@ -150,6 +155,12 @@ if (!parsedEnv.success) {
 export const env = {
   ...parsedEnv.data,
   WEB_ORIGIN: parsedEnv.data.WEB_ORIGIN ?? "http://localhost:3000",
+  WEB_ORIGINS: [
+    ...new Set([
+      parsedEnv.data.WEB_ORIGIN ?? "http://localhost:3000",
+      ...(parsedEnv.data.WEB_ORIGINS ?? []),
+    ]),
+  ],
   EVALUATION_STORAGE_DIR:
     parsedEnv.data.EVALUATION_STORAGE_DIR ??
     "var/evaluation-sources",
