@@ -5,7 +5,7 @@ import { env } from "../config/env.js";
 import { prisma } from "../lib/prisma.js";
 
 const router = Router();
-const protocolVersion = "2025-06-18";
+const supportedProtocolVersions = ["2025-11-25", "2025-06-18", "2025-03-26"] as const;
 const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((value) => {
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
@@ -208,6 +208,11 @@ async function runTool(name: string, rawArgs: unknown, userId: string): Promise<
   throw new Error(`Unknown tool: ${name}`);
 }
 
+router.get("/", (_request: Request, response: Response) => {
+  response.setHeader("Allow", "POST");
+  response.status(405).json({ error: "MCP Streamable HTTP GET streams are not enabled; use POST." });
+});
+
 router.post("/", async (request: Request, response: Response) => {
   const configuredToken = env.MCP_API_TOKEN;
   if (!configuredToken) {
@@ -254,7 +259,7 @@ router.post("/", async (request: Request, response: Response) => {
     return;
   }
 
-  if (body.method === "ping") {
+  const negotiatedHeader = request.get("MCP-Protocol-Version");\n  if (negotiatedHeader && !supportedProtocolVersions.includes(negotiatedHeader as (typeof supportedProtocolVersions)[number])) {\n    response.status(400).json(jsonRpcError(body.id, -32600, "Unsupported MCP-Protocol-Version header."));\n    return;\n  }\n\n  if (body.method === "ping") {
     response.status(200).json({ jsonrpc: "2.0", id: body.id ?? null, result: {} });
     return;
   }
