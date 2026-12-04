@@ -94,19 +94,6 @@ function jsonRpcError(id: unknown, code: number, message: string) {
   return { jsonrpc: "2.0", id: id ?? null, error: { code, message } };
 }
 
-function sendToolResult(response: Response, value: unknown, isError = false) {
-  const serialized = JSON.stringify(value);
-  response.status(200).json({
-    jsonrpc: "2.0",
-    id: response.locals.rpcId,
-    result: {
-      content: [{ type: "text", text: serialized }],
-      structuredContent: value,
-      ...(isError ? { isError: true } : {}),
-    },
-  });
-}
-
 async function resolveUserId(): Promise<string | null> {
   if (!env.MCP_USER_EMAIL) return null;
   const user = await prisma.user.findUnique({
