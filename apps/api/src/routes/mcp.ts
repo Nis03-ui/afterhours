@@ -145,10 +145,8 @@ async function runTool(name: string, rawArgs: unknown, userId: string): Promise<
   if (name === "update_goal") {
     const parsed = z.object({ goalId: z.string().uuid(), status: statusSchema }).strict().safeParse(rawArgs);
     if (!parsed.success) throw new Error("A valid goalId and status are required.");
-    const existing = await prisma.dailyGoal.findFirst({ where: { id: parsed.data.goalId, userId }, select: { id: true } });
-    if (!existing) throw new Error("Goal not found.");
     const goal = await prisma.dailyGoal.update({
-      where: { id: existing.id },
+      where: { userId_id: { userId, id: parsed.data.goalId } },
       data: { status: parsed.data.status, completedAt: parsed.data.status === "COMPLETED" ? new Date() : null },
       select: { id: true, title: true, status: true, completedAt: true, localDate: true },
     });
