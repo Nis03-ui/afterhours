@@ -13,6 +13,7 @@ import evaluationsRouter from "./routes/evaluations.js";
 import codingInterviewsRouter from "./routes/coding-interviews.js";
 import financeRouter from "./routes/finance.js";
 import improverRouter from "./routes/improver.js";
+import mcpRouter from "./routes/mcp.js";
 
 const app = express();
 const allowedWebOrigins = new Set(env.WEB_ORIGINS);
@@ -74,6 +75,7 @@ app.use("/evaluations", evaluationsRouter);
 app.use("/evaluations", codingInterviewsRouter);
 app.use("/finance", financeRouter);
 app.use("/improver", improverRouter);
+app.use("/mcp", mcpRouter);
 app.use(healthRouter);
 
 app.use((_request, response) => {
