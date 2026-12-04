@@ -55,8 +55,14 @@ const envSchema = z
     IMPROVER_AI_MODEL: z.string().trim().min(1).max(160).optional(),
     IMPROVER_AI_API_KEY: z.string().min(1).optional(),
     IMPROVER_AI_TIMEOUT_MS: z.coerce.number().int().min(1_000).max(60_000).default(20_000),
+    MCP_API_TOKEN: z.string().min(32).optional(),
+    MCP_USER_EMAIL: z.string().email().transform((value) => value.trim().toLowerCase()).optional(),
   })
   .superRefine((values, context) => {
+    if (Boolean(values.MCP_API_TOKEN) !== Boolean(values.MCP_USER_EMAIL)) {
+      context.addIssue({ code: "custom", path: ["MCP_API_TOKEN"], message: "MCP_API_TOKEN and MCP_USER_EMAIL must be configured together" });
+    }
+
     if (values.NODE_ENV === "production" && !values.WEB_ORIGIN) {
       context.addIssue({
         code: "custom",
