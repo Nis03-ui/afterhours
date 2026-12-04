@@ -15,6 +15,7 @@ import financeRouter from "./routes/finance.js";
 import improverRouter from "./routes/improver.js";
 
 const app = express();
+const allowedWebOrigins = new Set(env.WEB_ORIGINS);
 
 app.disable("x-powered-by");
 app.use(
@@ -39,9 +40,10 @@ app.use(
 
 app.use((request, response, next) => {
   response.vary("Origin");
+  const origin = request.get("origin");
 
-  if (request.get("origin") === env.WEB_ORIGIN) {
-    response.setHeader("Access-Control-Allow-Origin", env.WEB_ORIGIN);
+  if (origin && allowedWebOrigins.has(origin)) {
+    response.setHeader("Access-Control-Allow-Origin", origin);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
     if (request.method === "OPTIONS") {
