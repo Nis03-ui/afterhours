@@ -40,6 +40,7 @@ const loginSchema = z
   .strict();
 
 const authRouter = Router();
+const allowedWebOrigins = new Set(env.WEB_ORIGINS);
 
 const registrationResponse = {
   message: "If registration was accepted, you can now sign in.",
@@ -48,7 +49,7 @@ const registrationResponse = {
 const requireTrustedOrigin: RequestHandler = (request, response, next) => {
   const origin = request.get("origin");
 
-  if (origin && origin !== env.WEB_ORIGIN) {
+  if (origin && !allowedWebOrigins.has(origin)) {
     response.status(403).json({
       error: {
         code: "ORIGIN_NOT_ALLOWED",
