@@ -41,6 +41,9 @@ const loginSchema = z
 
 const authRouter = Router();
 const allowedWebOrigins = new Set(env.WEB_ORIGINS);
+const isTrustedWebOrigin = (origin: string) =>
+  allowedWebOrigins.has(origin) ||
+  /^https:\/\/afterhours(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
 
 const registrationResponse = {
   message: "If registration was accepted, you can now sign in.",
@@ -49,7 +52,7 @@ const registrationResponse = {
 const requireTrustedOrigin: RequestHandler = (request, response, next) => {
   const origin = request.get("origin");
 
-  if (origin && !allowedWebOrigins.has(origin)) {
+  if (origin && !isTrustedWebOrigin(origin)) {
     response.status(403).json({
       error: {
         code: "ORIGIN_NOT_ALLOWED",
