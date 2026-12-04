@@ -250,6 +250,8 @@ model User {
   financeBudgets        FinanceBudget[]
   financeAuditEntries   FinanceAuditEntry[]
   improverReviews      ImproverReview[]
+  dailyGoals           DailyGoal[]
+  studyEvaluations     StudyEvaluation[]
 }
 
 model Folder {
@@ -1058,4 +1060,67 @@ model ImproverExecution {
   review ImproverReview @relation(fields: [userId, reviewId], references: [userId, id], onDelete: Cascade)
 
   @@index([userId, reviewId, startedAt])
+}
+
+
+enum DailyGoalCategory {
+  MACHINE_LEARNING
+  DSA
+  UNIVERSITY
+  PROJECT
+  OTHER
+}
+
+enum DailyGoalStatus {
+  TODO
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum DailyGoalPriority {
+  LOW
+  NORMAL
+  HIGH
+}
+
+model DailyGoal {
+  id          String            @id @default(uuid()) @db.Uuid
+  userId      String            @db.Uuid
+  localDate   DateTime          @db.Date
+  title       String            @db.VarChar(200)
+  description String            @default("") @db.Text
+  category    DailyGoalCategory @default(OTHER)
+  status      DailyGoalStatus   @default(TODO)
+  priority    DailyGoalPriority @default(NORMAL)
+  position    Int               @default(0)
+  completedAt DateTime?         @db.Timestamptz(6)
+  createdAt   DateTime          @default(now()) @db.Timestamptz(6)
+  updatedAt   DateTime          @default(now()) @updatedAt @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, id])
+  @@index([userId, localDate, position])
+  @@index([userId, localDate, status])
+}
+
+model StudyEvaluation {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @db.Uuid
+  subject     String   @db.VarChar(120)
+  topic       String   @db.VarChar(200)
+  score       Float
+  maxScore    Float
+  feedback    String   @default("") @db.Text
+  strengths   String[] @default([])
+  weaknesses  String[] @default([])
+  lessonDate  DateTime @db.Date
+  evaluatedAt DateTime @default(now()) @db.Timestamptz(6)
+  createdAt   DateTime @default(now()) @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, id])
+  @@index([userId, subject, evaluatedAt])
+  @@index([userId, lessonDate])
 }
