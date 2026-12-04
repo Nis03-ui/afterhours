@@ -8,7 +8,7 @@
     "build": "npm run db:generate && tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "lint": "eslint .",
-    "test": "tsx --test --test-concurrency=1 test/auth.test.ts test/notebook.test.ts test/habits.test.ts test/knowledge.test.ts test/projects.test.ts test/evaluations.test.ts test/evaluation-sources.test.ts test/evaluation-storage.test.ts test/evaluation-attempts.test.ts test/coding-interviews.test.ts test/finance.test.ts test/improver.test.ts test/improver-provider.test.ts test/character-evolution.test.ts",
+    "test": "tsx --test --test-concurrency=1 test/auth.test.ts test/notebook.test.ts test/habits.test.ts test/knowledge.test.ts test/projects.test.ts test/evaluations.test.ts test/evaluation-sources.test.ts test/evaluation-storage.test.ts test/evaluation-attempts.test.ts test/coding-interviews.test.ts test/finance.test.ts test/improver.test.ts test/improver-provider.test.ts test/character-evolution.test.ts test/mcp.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:migrate:deploy": "prisma migrate deploy"
