@@ -16,6 +16,9 @@ import improverRouter from "./routes/improver.js";
 
 const app = express();
 const allowedWebOrigins = new Set(env.WEB_ORIGINS);
+const isTrustedWebOrigin = (origin: string) =>
+  allowedWebOrigins.has(origin) ||
+  /^https:\/\/afterhours(?:-[a-z0-9-]+)?\.vercel\.app$/i.test(origin);
 
 app.disable("x-powered-by");
 app.use(
@@ -42,7 +45,7 @@ app.use((request, response, next) => {
   response.vary("Origin");
   const origin = request.get("origin");
 
-  if (origin && allowedWebOrigins.has(origin)) {
+  if (origin && isTrustedWebOrigin(origin)) {
     response.setHeader("Access-Control-Allow-Origin", origin);
     response.setHeader("Access-Control-Allow-Credentials", "true");
 
