@@ -213,6 +213,11 @@ router.get("/", (_request: Request, response: Response) => {
   response.status(405).json({ error: "MCP Streamable HTTP GET streams are not enabled; use POST." });
 });
 
+router.delete("/", (_request: Request, response: Response) => {
+  response.setHeader("Allow", "POST");
+  response.status(405).json({ error: "Stateless MCP sessions cannot be deleted." });
+});
+
 router.post("/", async (request: Request, response: Response) => {
   const configuredToken = env.MCP_API_TOKEN;
   if (!configuredToken) {
@@ -231,6 +236,21 @@ router.post("/", async (request: Request, response: Response) => {
   if (!body || body.jsonrpc !== "2.0" || typeof body.method !== "string") {
     response.status(400).json(jsonRpcError(body?.id, -32600, "Invalid JSON-RPC request."));
     return;
+  }
+
+  const accept = request.get("accept") ?? "";
+  if (!accept.includes("application/json") || !accept.includes("text/event-stream")) {
+    response.status(406).json(jsonRpcError(body.id, -32600, "Accept must include application/json and text/event-stream."));
+    return;
+  }
+
+  if (body.method !== "initialize") {
+    const negotiatedHeader = request.get("MCP-Protocol-Version");
+    if (!negotiatedHeader || !supportedProtocolVersions.includes(negotiatedHeader as (typeof supportedProtocolVersions)[number])) {
+      response.status(400).json(jsonRpcError(body.id, -32600, "A supported MCP-Protocol-Version header is required after initialization."));
+      return;
+    }
+    response.setHeader("MCP-Protocol-Version", negotiatedHeader);
   }
 
   if (body.method === "notifications/initialized" || body.method.startsWith("notifications/")) {
@@ -264,12 +284,6 @@ router.post("/", async (request: Request, response: Response) => {
         instructions: "Use After Hours as the source of truth for the user's daily goals and study examination history. Ask before creating or changing records; never mark a goal complete unless the user confirms completion.",
       },
     });
-    return;
-  }
-
-  const negotiatedHeader = request.get("MCP-Protocol-Version");
-  if (negotiatedHeader && !supportedProtocolVersions.includes(negotiatedHeader as (typeof supportedProtocolVersions)[number])) {
-    response.status(400).json(jsonRpcError(body.id, -32600, "Unsupported MCP-Protocol-Version header."));
     return;
   }
 
