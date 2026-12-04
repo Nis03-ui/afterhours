@@ -6,7 +6,9 @@ export default defineConfig({
   migrations: {
     path: "prisma/migrations",
   },
-  ...(process.env.DIRECT_URL
-    ? { datasource: { url: process.env.DIRECT_URL } }
-    : {}),
+  datasource: {
+    // Prefer the direct migration connection, but fall back to the app
+    // connection so deployments do not silently omit Prisma's datasource URL.
+    url: process.env.DIRECT_URL ?? process.env.DATABASE_URL ?? "",
+  },
 });
