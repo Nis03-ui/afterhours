@@ -246,11 +246,19 @@ router.post("/", async (request: Request, response: Response) => {
 
   if (body.method === "initialize") {
     const requested = (body.params as { protocolVersion?: unknown } | undefined)?.protocolVersion;
+    const negotiated = typeof requested === "string" && supportedProtocolVersions.includes(requested as (typeof supportedProtocolVersions)[number])
+      ? requested
+      : supportedProtocolVersions[0];
+    if (typeof requested === "string" && !supportedProtocolVersions.includes(requested as (typeof supportedProtocolVersions)[number])) {
+      response.status(400).json(jsonRpcError(body.id, -32602, "Unsupported MCP protocol version."));
+      return;
+    }
+    response.setHeader("MCP-Protocol-Version", negotiated);
     response.status(200).json({
       jsonrpc: "2.0",
       id: body.id ?? null,
       result: {
-        protocolVersion: typeof requested === "string" ? requested : protocolVersion,
+        protocolVersion: negotiated,
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "after-hours", version: "1.0.0" },
         instructions: "Use After Hours as the source of truth for the user's daily goals and study examination history. Ask before creating or changing records; never mark a goal complete unless the user confirms completion.",
@@ -259,7 +267,13 @@ router.post("/", async (request: Request, response: Response) => {
     return;
   }
 
-  const negotiatedHeader = request.get("MCP-Protocol-Version");\n  if (negotiatedHeader && !supportedProtocolVersions.includes(negotiatedHeader as (typeof supportedProtocolVersions)[number])) {\n    response.status(400).json(jsonRpcError(body.id, -32600, "Unsupported MCP-Protocol-Version header."));\n    return;\n  }\n\n  if (body.method === "ping") {
+  const negotiatedHeader = request.get("MCP-Protocol-Version");
+  if (negotiatedHeader && !supportedProtocolVersions.includes(negotiatedHeader as (typeof supportedProtocolVersions)[number])) {
+    response.status(400).json(jsonRpcError(body.id, -32600, "Unsupported MCP-Protocol-Version header."));
+    return;
+  }
+
+  if (body.method === "ping") {
     response.status(200).json({ jsonrpc: "2.0", id: body.id ?? null, result: {} });
     return;
   }
