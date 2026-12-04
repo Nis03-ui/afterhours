@@ -22,7 +22,26 @@ permissions:
 jobs:
   api:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: afterhours
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d afterhours"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/afterhours?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/afterhours?schema=public
+      WEB_ORIGIN: http://localhost:3000
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -35,5 +54,7 @@ jobs:
         run: npm ci
       - name: Build API and generate Prisma client
         run: npm run build --workspace=api
+      - name: Apply database migrations to the ephemeral test database
+        run: npm run db:migrate:deploy --workspace=api
       - name: Run API tests
         run: npm test --workspace=api
